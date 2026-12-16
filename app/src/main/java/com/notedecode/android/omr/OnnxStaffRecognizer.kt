@@ -17,8 +17,8 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
- * Offline CRNN+CTC recognizer for one cropped SATB staff at a time.
- * Input contract: float32 [1,1,128,width], inverted (ink=1, paper=0).
+ * Offline CRNN+CTC recognizer for one cropped staff at a time.
+ * Input: float32 [1,1,128,width], ink near 1 and paper near 0.
  */
 object OnnxStaffRecognizer {
     data class Token(val value: String, val confidence: Float)
@@ -60,30 +60,29 @@ object OnnxStaffRecognizer {
     )
 
     private fun prepareInput(page: Bitmap, staff: StaffLineDetector.StaffSystem): PreparedInput {
-        val spacing = staff.averageSpacing.coerceAtLeast(1f)
-        val cropTop = (staff.top - 2f * spacing).roundToInt().coerceAtLeast(0)
-        val cropBottom = (staff.bottom + 2f * spacing).roundToInt().coerceAtMost(page.height - 1)
         val cropLeft = staff.cropLeft.coerceIn(0, page.width - 1)
         val cropRight = staff.cropRight.coerceIn(cropLeft + 1, page.width)
-        require(cropBottom > cropTop && cropRight > cropLeft) {
+        val cropTop = staff.cropTop.coerceIn(0, page.height - 1)
+        val cropBottom = staff.cropBottom.coerceIn(cropTop + 1, page.height)
+        require(cropRight > cropLeft && cropBottom > cropTop) {
             "La portée détectée ne peut pas être recadrée."
         }
 
-        val scale = TARGET_SPACING / spacing
-        val scaledWidth = ceil((cropRight - cropLeft) * scale).toInt().coerceAtLeast(64)
-        val width = minOf(MAX_MODEL_WIDTH, ((scaledWidth + 3) / 4) * 4)
+        val scale = TARGET_SPACING / staff.averageSpacing.coerceAtLeast(1f)
+        val scaledWidth = ceil((cropRight - cropLeft) * scale).toInt().coerceAtLeast(1)
+        val scaledHeight = (cropBottom - cropTop) * scale
+        val width = minOf(MAX_MODEL_WIDTH, scaledWidth)
         val normalized = Bitmap.createBitmap(width, MODEL_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(normalized)
         canvas.drawColor(Color.WHITE)
-        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        val source = Rect(cropLeft, cropTop, cropRight, cropBottom + 1)
         val staffTopInCrop = staff.top - cropTop
         val destTop = ((MODEL_HEIGHT - 4f * TARGET_SPACING) / 2f -
             staffTopInCrop * scale).roundToInt()
-        val destBottom = destTop + ((cropBottom + 1 - cropTop) * scale).roundToInt()
+        val destBottom = destTop + scaledHeight.roundToInt()
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         canvas.drawBitmap(
             page,
-            source,
+            Rect(cropLeft, cropTop, cropRight, cropBottom),
             RectF(0f, destTop.toFloat(), scaledWidth.toFloat(), destBottom.toFloat()),
             paint
         )
@@ -102,7 +101,7 @@ object OnnxStaffRecognizer {
 
     private fun decode(logits: Array<FloatArray>, vocab: List<String>): List<Token> {
         val decoded = mutableListOf<Token>()
-        var previous = 0
+        var previous = -1
         for (frame in logits) {
             if (frame.isEmpty()) continue
             var bestIndex = 0
@@ -113,13 +112,19 @@ object OnnxStaffRecognizer {
                     bestIndex = i
                 }
             }
-            if (bestIndex != 0 && bestIndex != previous) {
-                val tokenIndex = bestIndex - 1
-                if (tokenIndex in vocab.indices) {
-                    var expSum = 0.0
-                    for (value in frame) expSum += exp((value - bestValue).toDouble())
-                    val confidence = (1.0 / expSum).toFloat().coerceIn(0f, 1f)
-                    decoded += Token(vocab[tokenIndex], confidence)
+            if (bestIndex != 0) {
+                var expSum = 0.0
+                for (value in frame) expSum += exp((value - bestValue).toDouble())
+                val confidence = (1.0 / expSum).toFloat().coerceIn(0f, 1f)
+                if (bestIndex != previous) {
+                    val tokenIndex = bestIndex - 1
+                    if (tokenIndex in vocab.indices) decoded += Token(vocab[tokenIndex], confidence)
+                } else if (decoded.isNotEmpty()) {
+                    // CTC repeats are one token; aggregate frame confidence below.
+                    val last = decoded.last()
+                    decoded[decoded.lastIndex] = last.copy(
+                        confidence = (last.confidence + confidence) / 2f
+                    )
                 }
             }
             previous = bestIndex
