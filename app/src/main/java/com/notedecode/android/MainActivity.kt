@@ -229,7 +229,7 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                                 Text(result.message, color = Muted, fontSize = 12.sp)
                                 result.systems.forEachIndexed { index, system ->
                                     Text(
-                                        "Portée ${index + 1} · confiance structurelle ${(system.confidence * 100).toInt()} %",
+                                        "${system.voiceLabel} · système ${system.systemIndex + 1} · confiance structurelle ${(system.confidence * 100).toInt()} %",
                                         color = Teal,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -273,7 +273,6 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                         }
                     }
                     recognizedLines?.let { lines ->
-                        val voiceNames = listOf("Soprano", "Alto", "Ténor", "Basse")
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
@@ -283,9 +282,10 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                                 Text("Résultat expérimental · modèle SATB", color = Ink, fontWeight = FontWeight.Bold)
                                 lines.forEachIndexed { index, line ->
                                     val events = KernEventParser.parse(line.tokens)
+                                    val staffInfo = staffAnalysis?.systems?.getOrNull(index)
                                     Spacer(Modifier.height(8.dp))
                                     Text(
-                                        if (lines.size == 4) voiceNames[index] else "Portée ${index + 1}",
+                                        staffInfo?.let { "${it.voiceLabel} · système ${it.systemIndex + 1}" } ?: "Portée ${index + 1}",
                                         color = Teal,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
