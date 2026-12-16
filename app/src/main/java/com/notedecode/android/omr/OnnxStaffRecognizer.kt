@@ -102,6 +102,10 @@ object OnnxStaffRecognizer {
     private fun decode(logits: Array<FloatArray>, vocab: List<String>): List<Token> {
         val decoded = mutableListOf<Token>()
         var previous = -1
+        var currentDecodedIndex = -1
+        var confidenceSum = 0.0
+        var confidenceCount = 0
+
         for (frame in logits) {
             if (frame.isEmpty()) continue
             var bestIndex = 0
@@ -112,18 +116,29 @@ object OnnxStaffRecognizer {
                     bestIndex = i
                 }
             }
-            if (bestIndex != 0) {
+
+            if (bestIndex == 0) {
+                currentDecodedIndex = -1
+                confidenceSum = 0.0
+                confidenceCount = 0
+            } else {
                 var expSum = 0.0
                 for (value in frame) expSum += exp((value - bestValue).toDouble())
                 val confidence = (1.0 / expSum).toFloat().coerceIn(0f, 1f)
+
                 if (bestIndex != previous) {
                     val tokenIndex = bestIndex - 1
-                    if (tokenIndex in vocab.indices) decoded += Token(vocab[tokenIndex], confidence)
-                } else if (decoded.isNotEmpty()) {
-                    // CTC repeats are one token; aggregate frame confidence below.
-                    val last = decoded.last()
-                    decoded[decoded.lastIndex] = last.copy(
-                        confidence = (last.confidence + confidence) / 2f
+                    currentDecodedIndex = if (tokenIndex in vocab.indices) {
+                        decoded.add(Token(vocab[tokenIndex], confidence))
+                        decoded.lastIndex
+                    } else -1
+                    confidenceSum = confidence.toDouble()
+                    confidenceCount = 1
+                } else if (currentDecodedIndex >= 0) {
+                    confidenceSum += confidence
+                    confidenceCount++
+                    decoded[currentDecodedIndex] = decoded[currentDecodedIndex].copy(
+                        confidence = (confidenceSum / confidenceCount).toFloat()
                     )
                 }
             }
