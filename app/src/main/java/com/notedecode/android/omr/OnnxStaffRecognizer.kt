@@ -45,7 +45,7 @@ object OnnxStaffRecognizer {
         val output = try {
             modelSession.run(mapOf("input" to tensor)).use { result ->
                 @Suppress("UNCHECKED_CAST")
-                val logits = result[0].value as Array<Array<FloatArray>>
+                val logits = result.get("logits").get().value as Array<Array<FloatArray>>
                 decode(logits[0], vocab)
             }
         } finally {
