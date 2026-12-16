@@ -117,8 +117,9 @@ object StaffLineDetector {
                     val safeY = y.coerceIn(0, projection.lastIndex)
                     projection[safeY].toFloat() / width
                 }
-                val coverageScore = (lineCoverage.average() / 0.85f).coerceIn(0f, 1f)
-                val spacingScore = (1f - (gaps.maxOrNull()!! - gaps.minOrNull()!!) / (average * 2f)).coerceIn(0f, 1f)
+                val coverageScore = (lineCoverage.average() / 0.85).coerceIn(0.0, 1.0).toFloat()
+                val spread = (gaps.maxOrNull()!! - gaps.minOrNull()!!).toFloat()
+                val spacingScore = (1f - spread / (average * 2f)).coerceIn(0f, 1f)
                 found += StaffSystem(
                     lineCenters = group.map { (it / scale).roundToInt() },
                     averageSpacing = average / scale,
