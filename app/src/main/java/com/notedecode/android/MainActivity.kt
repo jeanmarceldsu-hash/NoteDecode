@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.notedecode.android.omr.StaffLineDetector
+import com.notedecode.android.omr.OnnxStaffRecognizer
+import com.notedecode.android.omr.KernEventParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
