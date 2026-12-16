@@ -1,5 +1,20 @@
 # NoteDécode
 
-Aperçu web de l'application de déchiffrage de partitions chorales.
+Application Android de déchiffrage de partitions chorales — développement en cours.
 
-Cette première version présente l'interface mobile et l'import local de partitions PDF et images. La reconnaissance automatique des notes, l'analyse SATB et la lecture audio issue des partitions restent à développer.
+## État du dépôt
+
+- `main` conserve le prototype web historique.
+- `android-foundation` contient le démarrage de la version Android native en Kotlin / Jetpack Compose.
+- L'import PDF/JPG/PNG et la bibliothèque locale persistante constituent la première fondation.
+- La reconnaissance OMR, l'analyse SATB et la lecture piano ne sont pas encore intégrées.
+
+## Ouvrir le projet Android
+
+Ouvrir la racine du dépôt dans Android Studio et laisser Gradle synchroniser le projet. Le module Android se trouve dans `app/`.
+
+Voir [ANDROID_MIGRATION.md](ANDROID_MIGRATION.md) pour l'architecture, l'étude du moteur OMR hors ligne, les points de licence et les jalons.
+
+## Principe
+
+La cible est une application Android autonome : l'import, l'analyse, la bibliothèque et la lecture doivent fonctionner localement, sans serveur obligatoire.
