@@ -205,8 +205,7 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
             }
         }
         Spacer(Modifier.height(28.dp))
-        Text("La musique,
-plus lisible.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.ExtraBold)
+        Text("La musique,\nplus lisible.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(8.dp))
         Text("Importe ta partition. Ouvre-la ici, puis prépare-toi au déchiffrage.", color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
         Spacer(Modifier.height(22.dp))
@@ -218,8 +217,7 @@ plus lisible.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = 
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text("TON ESPACE DE TRAVAIL", color = Color(0xFF9CA3AF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.height(12.dp))
-                Text("Une partition à
-explorer ?", color = Color.White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
+                Text("Une partition à\nexplorer ?", color = Color.White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text("PDF ou photo · stockage local · aucune connexion requise", color = Color(0xFFD1D5DB), fontSize = 12.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(18.dp))
