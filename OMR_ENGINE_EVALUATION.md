@@ -27,6 +27,32 @@ La cible NoteDécode reste une application native Kotlin/Jetpack Compose. Le mot
 
 **Conséquence :** ne pas embarquer les poids dans NoteDécode ni publier une version distribuable du moteur avant d'avoir vérifié les fichiers de licence exacts, les dépendances Android/ONNX/LiteRT et les licences des jeux de données. En cas de distribution commerciale, faire valider ce point juridiquement.
 
+## Deuxième passe : moteurs alternatifs évalués
+
+### Score Reader (Apache-2.0)
+
+Le dépôt Luckolite/Score-Reader annonce un moteur hors ligne pour pages entières, avec sorties MusicXML, MIDI et JSON. Le projet publie un JAR Java pour le décodage symbolique et documente un pipeline d'inférence séparé. Il annonce aussi une application Android de démonstration.
+
+Limite d'intégration constatée : le JAR Java ne réalise pas seul la reconnaissance depuis une image. L'API Java documentée reçoit déjà une carte de segmentation et une image en niveaux de gris. L'inférence du modèle, la préparation des pages et l'OCR sont gérés par la couche Python dans l'outil de bureau. Les adaptateurs Android du dépôt concernent surtout la gestion de ressources OCR/PDF ; ils ne constituent pas un SDK OMR Android autonome. Il faut donc obtenir et auditer la chaîne Android complète avant de choisir ce moteur.
+
+Les performances et taux de reconnaissance annoncés sont des résultats du mainteneur, pas des mesures sur un téléphone cible ni sur nos partitions SATB. Score Reader reste un candidat à tester, pas un moteur intégré.
+
+### satb-line-omr (MIT pour le modèle public-domain)
+
+Ce projet est spécialisé dans les partitions chorales à quatre voix. Son petit modèle CRNN+CTC prend une seule portée recadrée en entrée et restitue une séquence de symboles. Le rang de portée dans le système détermine la voix, ce qui peut être utile pour l'affectation SATB.
+
+Limites : il ne reconnaît pas une page entière. NoteDécode doit d'abord détecter les systèmes et les cinq lignes de chaque portée, recadrer les quatre voix, puis reconstruire mesures, voix et MusicXML. Le modèle MIT est entraîné sans le corpus des chorals de Bach et son auteur rapporte une baisse importante sur ce sous-ensemble. Le modèle alternatif entraîné avec les chorals de Bach est sous CC BY-NC-SA 4.0 et ne convient pas à une distribution commerciale. Les chiffres de précision du projet sont majoritairement mesurés sur des partitions synthétiques, pas sur des photos réelles.
+
+### Décision de travail
+
+Ne pas remplacer HOMR par un nouveau moteur sur la seule base de son README. Faire une preuve de faisabilité comparative sur les mêmes pages de test :
+
+1. Score Reader : vérifier si sa chaîne complète d'inférence peut être appelée depuis Android natif sans serveur.
+2. satb-line-omr : tester la détection de portées et l'assemblage SATB sur des partitions chorales réelles.
+3. HOMR : conserver comme référence de qualité, sous réserve de ses obligations de licence et de poids.
+
+Le critère principal est la reconnaissance fiable des quatre voix sur les partitions réellement utilisées par la chorale, et non le nombre de fonctions annoncé. Toute reconnaissance doit produire des avertissements et permettre la correction des notes douteuses.
+
 ## Architecture d'intégration proposée
 
 1. Conserver l'interface Android native en Kotlin.
