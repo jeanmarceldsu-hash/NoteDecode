@@ -5,17 +5,16 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * First offline OMR stage: locate five-line musical staves in a rendered score page.
- *
- * This is structural analysis only. It deliberately does not invent notes or MusicXML.
- * The detector works on a down-scaled grayscale projection and requires no network,
- * model download, or native library.
+ * First offline OMR stage: locate five-line staves and trim each staff to its
+ * own printed content before model inference. Structural detection only.
  */
 object StaffLineDetector {
     data class StaffSystem(
         val lineCenters: List<Int>,
         val averageSpacing: Float,
-        val confidence: Float
+        val confidence: Float,
+        val cropLeft: Int = 0,
+        val cropRight: Int = 0
     ) {
         val top: Int get() = lineCenters.first()
         val bottom: Int get() = lineCenters.last()
@@ -77,16 +76,41 @@ object StaffLineDetector {
             val centers = rawBands.map { band ->
                 ((band.first + band.last) / 2f).roundToInt()
             }
-            val systems = findFiveLineGroups(centers, projection, width, scale)
+            val detected = findFiveLineGroups(centers, projection, width, scale)
+            val withCrops = detected.map { staff ->
+                val top = (staff.top * scale - 2f * staff.averageSpacing * scale)
+                    .roundToInt().coerceAtLeast(0)
+                val bottom = (staff.bottom * scale + 2f * staff.averageSpacing * scale)
+                    .roundToInt().coerceAtMost(height - 1)
+                var firstInk = width
+                var lastInk = -1
+                for (y in top..bottom) {
+                    val offset = y * width
+                    for (x in 0 until width) {
+                        val color = pixels[offset + x]
+                        val luminance = (77 * ((color shr 16) and 0xff) +
+                            150 * ((color shr 8) and 0xff) +
+                            29 * (color and 0xff)) shr 8
+                        if (luminance < DARK_THRESHOLD) {
+                            if (x < firstInk) firstInk = x
+                            if (x > lastInk) lastInk = x
+                        }
+                    }
+                }
+                val left = if (lastInk >= firstInk) (firstInk / scale).roundToInt().coerceAtLeast(0) else 0
+                val right = if (lastInk >= firstInk) ((lastInk + 1) / scale).roundToInt().coerceAtMost(source.width) else source.width
+                staff.copy(cropLeft = left, cropRight = right.coerceAtLeast(left + 1))
+            }
+
             return Detection(
                 imageWidth = source.width,
                 imageHeight = source.height,
-                systems = systems,
+                systems = withCrops,
                 candidateLineCount = centers.size,
-                message = if (systems.isEmpty()) {
+                message = if (withCrops.isEmpty()) {
                     "Aucune portée à cinq lignes détectée. Vérifie le cadrage et le contraste."
                 } else {
-                    "${systems.size} portée(s) détectée(s). La lecture des notes sera ajoutée à l'étape suivante."
+                    "${withCrops.size} portée(s) détectée(s). Les marges horizontales ont été retirées avant la reconnaissance."
                 }
             )
         } finally {
