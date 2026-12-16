@@ -308,7 +308,7 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                                     )
                                 }
                                 Text(
-                                    "Reconnaissance préliminaire : vérifie les notes avant de t'en servir pour répéter.",
+                                    "Reconnaissance expérimentale : le modèle vise les partitions gravées et propres, pas encore les photos ou scans inclinés. Vérifie les notes avant de répéter.",
                                     color = MaterialTheme.colorScheme.error,
                                     fontSize = 11.sp
                                 )
