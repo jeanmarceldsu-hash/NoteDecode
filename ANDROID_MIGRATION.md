@@ -48,6 +48,10 @@ La licence doit être examinée composant par composant. HOMR indique une licenc
 
 Audiveris est conservé comme référence de comparaison, mais son application de bureau dépend notamment de composants Swing/JFreeChart et ne constitue pas un moteur Android prêt à embarquer.
 
+## État de l'étude OMR (16 décembre 2026)
+
+HOMR est retenu comme premier candidat à une preuve de faisabilité Android hors ligne, mais pas encore comme moteur définitivement adopté. Andromr démontre une exécution Android locale de HOMR, avec LiteRT et ONNX Runtime. Les performances annoncées par le projet ne sont pas encore mesurées sur NoteDécode. Les conditions de licence du code, des poids et des données d'entraînement doivent être vérifiées avant intégration ou distribution. Aucun code ni poids de ces projets n'est copié dans cette branche. Voir [OMR_ENGINE_EVALUATION.md](OMR_ENGINE_EVALUATION.md) pour l'analyse et les critères de décision.
+
 ## Jalons de développement
 
 1. **Fondation Android** — projet Gradle/Kotlin, import local et bibliothèque persistante.
