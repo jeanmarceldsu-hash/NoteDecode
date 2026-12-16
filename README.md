@@ -1,21 +1,28 @@
 # NoteDécode
 
-Application Android de déchiffrage de partitions chorales — développement en cours.
+Application Android native de déchiffrage de partitions chorales — développement expérimental.
 
 ## État du dépôt
 
 - `main` conserve le prototype web historique.
-- `android-foundation` contient le démarrage de la version Android native en Kotlin / Jetpack Compose.
-- L'import PDF/JPG/PNG et la bibliothèque locale persistante constituent la première fondation.
-- Le contrat Kotlin `OmrEngine` prépare l'intégration d'un moteur OMR local, sans moteur de reconnaissance embarqué pour le moment.
-- L'analyse SATB et la lecture piano ne sont pas encore intégrées.
+- `android-foundation` contient l'application Android Kotlin / Jetpack Compose.
+- Import PDF/JPG/PNG, bibliothèque locale persistante et affichage PDF/image sont disponibles.
+- Un premier pipeline OMR expérimental est intégré : détection géométrique de portées à cinq lignes, recadrage horizontal, inférence ONNX locale et décodage CTC des sous-symboles Humdrum-kern.
+- Le modèle SATB lit une portée à la fois. L'identification fiable des systèmes/voix, la conversion musicale complète, la correction interactive et la lecture piano restent à construire et à valider sur des partitions réelles.
+- La reconnaissance actuelle n'est pas certifiée pour les scans ou photos inclinées ; vérifier chaque résultat.
+
+## Moteur OMR
+
+Le modèle public-domain de `alexanderalber/satb-line-omr` est distribué sous licence MIT. Le modèle est récupéré et vérifié par SHA-256 pendant la compilation ; l'APK embarque ensuite le fichier pour une inférence hors ligne.
+
+Le contrat du modèle est documenté dans `model-public-domain/model-io.json` du projet source : entrée float32 `[1, 1, 128, width]`, encre inversée (encre proche de 1, papier proche de 0), sortie CTC avec classe 0 réservée au blanc.
 
 ## Ouvrir le projet Android
 
 Ouvrir la racine du dépôt dans Android Studio et laisser Gradle synchroniser le projet. Le module Android se trouve dans `app/`.
 
-Voir [ANDROID_MIGRATION.md](ANDROID_MIGRATION.md) pour l'architecture, l'étude du moteur OMR hors ligne, les points de licence et les jalons.
+Voir `ANDROID_MIGRATION.md` et `OMR_ENGINE_EVALUATION.md` pour l'architecture, les licences et les limites.
 
 ## Principe
 
-La cible est une application Android autonome : l'import, l'analyse, la bibliothèque et la lecture doivent fonctionner localement, sans serveur obligatoire.
+L'application cible est autonome : import, analyse, bibliothèque et lecture doivent fonctionner localement, sans serveur obligatoire.
