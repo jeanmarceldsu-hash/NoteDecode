@@ -39,5 +39,33 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+val satbModelFile = layout.projectDirectory.file("src/main/assets/omr/omr-line.fp32.onnx")
+val downloadSatbOmrModel by tasks.registering {
+    outputs.file(satbModelFile)
+    doLast {
+        val destination = satbModelFile.asFile
+        val expectedSha256 = "fc4c1e3af94076c1bab621cca0e88f0b8357ac88a36d2831025864e518a54850"
+        fun sha256(file: File): String =
+            MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+                .joinToString("") { "%02x".format(it) }
+
+        if (!destination.exists() || sha256(destination) != expectedSha256) {
+            destination.parentFile.mkdirs()
+            val temporary = File(destination.parentFile, destination.name + ".download")
+            URL("https://raw.githubusercontent.com/alexanderalber/satb-line-omr/main/model-public-domain/omr-line.fp32.onnx")
+                .openStream().use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+            check(sha256(temporary) == expectedSha256) {
+                "Le modèle OMR téléchargé ne correspond pas à son empreinte SHA-256 officielle."
+            }
+            check(temporary.renameTo(destination)) { "Impossible d'installer le modèle OMR dans les assets." }
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(downloadSatbOmrModel)
 }
