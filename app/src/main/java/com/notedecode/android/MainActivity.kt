@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.notedecode.android.omr.StaffLineDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,6 +120,7 @@ private fun renderScore(file: File, page: Int = 0): OpenedScore {
 @Composable
 private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (Uri) -> File) {
     val scores = remember { mutableStateListOf<File>().apply { addAll(listScores()) } }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<File?>(null) }
@@ -128,6 +130,8 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
     var loading by remember { mutableStateOf(false) }
     var analyzingStaff by remember { mutableStateOf(false) }
     var staffAnalysis by remember { mutableStateOf<StaffLineDetector.Detection?>(null) }
+    var recognizingNotes by remember { mutableStateOf(false) }
+    var recognizedLines by remember { mutableStateOf<List<OnnxStaffRecognizer.Result>?>(null) }
 
     fun openScore(file: File, requestedPage: Int = 0) {
         selected = file
@@ -135,6 +139,7 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
         loading = true
         error = null
         staffAnalysis = null
+        recognizedLines = null
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { renderScore(file, requestedPage) } }
                 .onSuccess { result -> bitmap = result.bitmap; pageCount = result.pageCount }
@@ -228,6 +233,83 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
+                            }
+                        }
+                        if (result.systems.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    val pageBitmap = bitmap
+                                    val staves = result.systems
+                                    if (pageBitmap != null && !recognizingNotes) {
+                                        recognizingNotes = true
+                                        recognizedLines = null
+                                        scope.launch {
+                                            val outcome = runCatching {
+                                                withContext(Dispatchers.Default) {
+                                                    staves.map { OnnxStaffRecognizer.recognize(context, pageBitmap, it) }
+                                                }
+                                            }
+                                            outcome.onSuccess { recognizedLines = it }
+                                                .onFailure { error = it.message ?: "La reconnaissance des notes a échoué." }
+                                            recognizingNotes = false
+                                        }
+                                    }
+                                },
+                                enabled = !recognizingNotes,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                if (recognizingNotes) {
+                                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Lecture des notes…")
+                                } else {
+                                    Text("Reconnaître les notes")
+                                }
+                            }
+                        }
+                    }
+                    recognizedLines?.let { lines ->
+                        val voiceNames = listOf("Soprano", "Alto", "Ténor", "Basse")
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text("Résultat expérimental · modèle SATB", color = Ink, fontWeight = FontWeight.Bold)
+                                lines.forEachIndexed { index, line ->
+                                    val events = KernEventParser.parse(line.tokens)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        if (lines.size == 4) voiceNames[index] else "Portée ${index + 1}",
+                                        color = Teal,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        if (events.isEmpty()) "Aucune note interprétable sur cette portée."
+                                        else events.take(24).joinToString("  ·  ") { event ->
+                                            val octave = event.octave?.let { it.toString() } ?: ""
+                                            val review = if (event.confidence < 0.70f) "À vérifier : " else ""
+                                            "$review${event.noteName}$octave · ${event.durationName}"
+                                        },
+                                        color = Muted,
+                                        fontSize = 12.sp,
+                                        lineHeight = 18.sp
+                                    )
+                                    Text(
+                                        "${events.size} événement(s) · ${line.elapsedMillis} ms · confiance moyenne à contrôler",
+                                        color = Muted,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                                Text(
+                                    "Reconnaissance préliminaire : vérifie les notes avant de t'en servir pour répéter.",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 11.sp
+                                )
                             }
                         }
                     }
