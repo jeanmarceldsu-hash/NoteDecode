@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.notedecode.android.omr.StaffLineDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -125,12 +126,15 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
     var pageCount by remember { mutableIntStateOf(1) }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var analyzingStaff by remember { mutableStateOf(false) }
+    var staffAnalysis by remember { mutableStateOf<StaffLineDetector.Detection?>(null) }
 
     fun openScore(file: File, requestedPage: Int = 0) {
         selected = file
         page = requestedPage
         loading = true
         error = null
+        staffAnalysis = null
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { renderScore(file, requestedPage) } }
                 .onSuccess { result -> bitmap = result.bitmap; pageCount = result.pageCount }
@@ -173,6 +177,59 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                         Image(bitmap!!.asImageBitmap(), contentDescription = "Page de partition", modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            val pageBitmap = bitmap
+                            if (pageBitmap != null && !analyzingStaff) {
+                                analyzingStaff = true
+                                scope.launch {
+                                    staffAnalysis = runCatching {
+                                        withContext(Dispatchers.Default) { StaffLineDetector.detect(pageBitmap) }
+                                    }.getOrElse { failure ->
+                                        error = failure.message ?: "L'analyse des portées a échoué."
+                                        null
+                                    }
+                                    analyzingStaff = false
+                                }
+                            }
+                        },
+                        enabled = !analyzingStaff,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (analyzingStaff) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Analyse des portées…")
+                        } else {
+                            Text("Analyser les portées")
+                        }
+                    }
+                    staffAnalysis?.let { result ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F5F2))
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text(
+                                    "${result.systems.size} portée(s) détectée(s)",
+                                    color = Ink,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(result.message, color = Muted, fontSize = 12.sp)
+                                result.systems.forEachIndexed { index, system ->
+                                    Text(
+                                        "Portée ${index + 1} · confiance structurelle ${(system.confidence * 100).toInt()} %",
+                                        color = Teal,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
                     }
                     if (pageCount > 1) {
                         Spacer(Modifier.height(12.dp))
