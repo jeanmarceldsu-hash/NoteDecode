@@ -17,10 +17,8 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
- * Offline CRNN+CTC recognizer for one SATB staff at a time.
- *
- * Model: satb-line-omr model-public-domain, MIT. It recognizes kern tokens;
- * converting those tokens into a full musical score is a separate stage.
+ * Offline CRNN+CTC recognizer for one cropped SATB staff at a time.
+ * Input contract: float32 [1,1,128,width], inverted (ink=1, paper=0).
  */
 object OnnxStaffRecognizer {
     data class Token(val value: String, val confidence: Float)
@@ -65,15 +63,20 @@ object OnnxStaffRecognizer {
         val spacing = staff.averageSpacing.coerceAtLeast(1f)
         val cropTop = (staff.top - 2f * spacing).roundToInt().coerceAtLeast(0)
         val cropBottom = (staff.bottom + 2f * spacing).roundToInt().coerceAtMost(page.height - 1)
-        require(cropBottom > cropTop) { "La portée détectée ne peut pas être recadrée." }
+        val cropLeft = staff.cropLeft.coerceIn(0, page.width - 1)
+        val cropRight = staff.cropRight.coerceIn(cropLeft + 1, page.width)
+        require(cropBottom > cropTop && cropRight > cropLeft) {
+            "La portée détectée ne peut pas être recadrée."
+        }
 
         val scale = TARGET_SPACING / spacing
-        val width = (ceil(page.width * scale).toInt().coerceAtLeast(64) + 3) / 4 * 4
+        val scaledWidth = ceil((cropRight - cropLeft) * scale).toInt().coerceAtLeast(64)
+        val width = minOf(MAX_MODEL_WIDTH, ((scaledWidth + 3) / 4) * 4)
         val normalized = Bitmap.createBitmap(width, MODEL_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(normalized)
         canvas.drawColor(Color.WHITE)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        val source = Rect(0, cropTop, page.width, cropBottom + 1)
+        val source = Rect(cropLeft, cropTop, cropRight, cropBottom + 1)
         val staffTopInCrop = staff.top - cropTop
         val destTop = ((MODEL_HEIGHT - 4f * TARGET_SPACING) / 2f -
             staffTopInCrop * scale).roundToInt()
@@ -81,7 +84,7 @@ object OnnxStaffRecognizer {
         canvas.drawBitmap(
             page,
             source,
-            RectF(0f, destTop.toFloat(), width.toFloat(), destBottom.toFloat()),
+            RectF(0f, destTop.toFloat(), scaledWidth.toFloat(), destBottom.toFloat()),
             paint
         )
 
@@ -157,4 +160,5 @@ object OnnxStaffRecognizer {
     private const val VOCAB_ASSET = "omr/vocab.json"
     private const val MODEL_HEIGHT = 128
     private const val TARGET_SPACING = 10f
+    private const val MAX_MODEL_WIDTH = 1400
 }
