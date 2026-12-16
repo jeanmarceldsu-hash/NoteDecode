@@ -7,7 +7,8 @@ Application Android de déchiffrage de partitions chorales — développement en
 - `main` conserve le prototype web historique.
 - `android-foundation` contient le démarrage de la version Android native en Kotlin / Jetpack Compose.
 - L'import PDF/JPG/PNG et la bibliothèque locale persistante constituent la première fondation.
-- La reconnaissance OMR, l'analyse SATB et la lecture piano ne sont pas encore intégrées.
+- Le contrat Kotlin `OmrEngine` prépare l'intégration d'un moteur OMR local, sans moteur de reconnaissance embarqué pour le moment.
+- L'analyse SATB et la lecture piano ne sont pas encore intégrées.
 
 ## Ouvrir le projet Android
 
