@@ -273,44 +273,94 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                         }
                     }
                     recognizedLines?.let { lines ->
+                        // A separate, paper-like reading sheet: intentionally textual for this MVP.
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                            shape = RoundedCornerShape(8.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                Text("Résultat expérimental · modèle SATB", color = Ink, fontWeight = FontWeight.Bold)
+                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                Text(
+                                    "NOTE DÉCODE",
+                                    color = Teal,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.6.sp
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Text("Feuille de lecture", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    selected?.name?.substringAfterLast("_") ?: "Partition importée",
+                                    color = Muted,
+                                    fontSize = 11.sp,
+                                    maxLines = 2
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                HorizontalDivider(color = Color(0xFFE5E7EB))
                                 lines.forEachIndexed { index, line ->
                                     val events = KernEventParser.parse(line.tokens)
                                     val staffInfo = staffAnalysis?.systems?.getOrNull(index)
-                                    Spacer(Modifier.height(8.dp))
+                                    Spacer(Modifier.height(14.dp))
                                     Text(
                                         staffInfo?.let { "${it.voiceLabel} · système ${it.systemIndex + 1}" } ?: "Portée ${index + 1}",
                                         color = Teal,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     )
+                                    if (events.isEmpty()) {
+                                        Text("Aucun événement musical interprétable détecté.", color = Muted, fontSize = 12.sp)
+                                    } else {
+                                        events.take(32).chunked(4).forEach { group ->
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(top = 8.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                group.forEach { event ->
+                                                    Column(
+                                                        Modifier.weight(1f)
+                                                            .clip(RoundedCornerShape(7.dp))
+                                                            .background(Color(0xFFF7F8FA))
+                                                            .padding(horizontal = 5.dp, vertical = 8.dp),
+                                                        horizontalAlignment = Alignment.CenterHorizontally
+                                                    ) {
+                                                        Text(
+                                                            if (event.isRest) "𝄽" else event.noteName,
+                                                            color = Ink,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 12.sp,
+                                                            maxLines = 2
+                                                        )
+                                                        event.octave?.let {
+                                                            Text("Oct. $it", color = Muted, fontSize = 9.sp)
+                                                        }
+                                                        Text(event.durationName, color = Muted, fontSize = 8.sp, maxLines = 2)
+                                                        if (event.confidence < 0.70f) {
+                                                            Text("À vérifier", color = MaterialTheme.colorScheme.error, fontSize = 8.sp)
+                                                        }
+                                                    }
+                                                }
+                                                repeat(4 - group.size) { Spacer(Modifier.weight(1f)) }
+                                            }
+                                        }
+                                        if (events.size > 32) {
+                                            Text("${events.size - 32} autres événements non affichés dans cet aperçu.", color = Muted, fontSize = 10.sp)
+                                        }
+                                    }
                                     Text(
-                                        if (events.isEmpty()) "Aucune note interprétable sur cette portée."
-                                        else events.take(24).joinToString("  ·  ") { event ->
-                                            val octave = event.octave?.let { it.toString() } ?: ""
-                                            val review = if (event.confidence < 0.70f) "À vérifier : " else ""
-                                            "$review${event.noteName}$octave · ${event.durationName}"
-                                        },
-                                        color = Muted,
-                                        fontSize = 12.sp,
-                                        lineHeight = 18.sp
-                                    )
-                                    Text(
-                                        "${events.size} événement(s) · ${line.elapsedMillis} ms · confiance moyenne à contrôler",
+                                        "${events.size} événement(s) extraits · calcul en ${line.elapsedMillis} ms",
                                         color = Muted,
                                         fontSize = 10.sp
                                     )
                                 }
+                                Spacer(Modifier.height(12.dp))
+                                HorizontalDivider(color = Color(0xFFE5E7EB))
+                                Spacer(Modifier.height(8.dp))
                                 Text(
-                                    "Reconnaissance expérimentale : le modèle vise les partitions gravées et propres, pas encore les photos ou scans inclinés. Vérifie les notes avant de répéter.",
+                                    "Brouillon de reconnaissance : les notes affichées doivent être vérifiées. Les mesures, altérations et l'attribution des voix ne sont pas encore validées.",
                                     color = MaterialTheme.colorScheme.error,
-                                    fontSize = 11.sp
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp
                                 )
                             }
                         }
@@ -363,7 +413,7 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
                 Text("PDF ou photo · stockage local · aucune connexion requise", color = Color(0xFFD1D5DB), fontSize = 12.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(18.dp))
                 Button(
-                    onClick = { picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) },
+                    onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Color.White)
