@@ -6,7 +6,8 @@ Application Android native de déchiffrage de partitions chorales — développe
 
 - `main` conserve le prototype web historique.
 - `android-foundation` contient l'application Android Kotlin / Jetpack Compose.
-- Import PDF/JPG/PNG, bibliothèque locale persistante et affichage PDF/image sont disponibles.
+- Import PDF et images depuis le téléphone, bibliothèque locale persistante et affichage PDF/image sont disponibles.
+- Après reconnaissance, une feuille de lecture blanche présente les événements musicaux extraits par portée, avec durée et signalement des éléments à vérifier.
 - Un premier pipeline OMR expérimental est intégré : détection géométrique de portées à cinq lignes, recadrage horizontal, inférence ONNX locale et décodage CTC des sous-symboles Humdrum-kern.
 - Le modèle SATB lit une portée à la fois. L'identification fiable des systèmes/voix, la conversion musicale complète et la correction interactive restent à construire et à valider sur des partitions réelles. La première version vise une lecture visuelle fiable et un résultat présenté sur une feuille claire ; l'audio est hors périmètre initial.
 - La reconnaissance actuelle n'est pas certifiée pour les scans ou photos inclinées ; vérifier chaque résultat.
