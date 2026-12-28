@@ -8,7 +8,7 @@ Application Android native de déchiffrage de partitions chorales — développe
 - `android-foundation` contient l'application Android Kotlin / Jetpack Compose.
 - Import PDF/JPG/PNG, bibliothèque locale persistante et affichage PDF/image sont disponibles.
 - Un premier pipeline OMR expérimental est intégré : détection géométrique de portées à cinq lignes, recadrage horizontal, inférence ONNX locale et décodage CTC des sous-symboles Humdrum-kern.
-- Le modèle SATB lit une portée à la fois. L'identification fiable des systèmes/voix, la conversion musicale complète, la correction interactive et la lecture piano restent à construire et à valider sur des partitions réelles.
+- Le modèle SATB lit une portée à la fois. L'identification fiable des systèmes/voix, la conversion musicale complète et la correction interactive restent à construire et à valider sur des partitions réelles. La première version vise une lecture visuelle fiable et un résultat présenté sur une feuille claire ; l'audio est hors périmètre initial.
 - La reconnaissance actuelle n'est pas certifiée pour les scans ou photos inclinées ; vérifier chaque résultat.
 
 ## Moteur OMR
@@ -25,4 +25,4 @@ Voir `ANDROID_MIGRATION.md` et `OMR_ENGINE_EVALUATION.md` pour l'architecture, l
 
 ## Principe
 
-L'application cible est autonome : import, analyse, bibliothèque et lecture doivent fonctionner localement, sans serveur obligatoire.
+L'application cible est autonome : import, affichage, analyse visuelle, bibliothèque et vérification des résultats doivent fonctionner localement, sans serveur obligatoire. La priorité est de rendre ce parcours fiable avant d'ajouter des fonctions avancées.
