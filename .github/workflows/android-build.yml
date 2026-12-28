@@ -41,10 +41,21 @@ jobs:
       - name: Compile debug APK
         run: gradle --no-daemon :app:assembleDebug
 
+      - name: Compile optimized release APK
+        run: gradle --no-daemon :app:assembleRelease
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: notedecode-arm64-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload optimized release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: notedecode-arm64-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
