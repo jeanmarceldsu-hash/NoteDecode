@@ -97,3 +97,38 @@ Sinon, comparer un second moteur ou construire une chaîne de reconnaissance plu
 - Fiche Google Play Andromr : https://play.google.com/store/apps/details?id=com.aicelen.andromr
 
 Aucun code HOMR/Andromr ni poids de modèle n'est copié dans cette branche à ce stade.
+
+
+## Mise à jour de l'audit — 28 décembre 2026
+
+### Résultat de la vérification récente
+
+- Le dépôt HOMR actuel déclare Python >=3.11 et <3.16. Sa chaîne principale documentée dépend notamment de NumPy, OpenCV, Pillow, RapidOCR et pypdfium2; ONNX Runtime est proposé pour l'inférence CPU. Ce n'est donc pas un SDK Android Kotlin prêt à intégrer.
+- Andromr confirme une voie Android hors ligne : segmentation et encodeur avec LiteRT, décodeur avec ONNX Runtime, et inférence appelée depuis Java. Le projet indique environ 30 secondes par page sur des téléphones récents; sa fiche Play recommande au moins 4 Go de RAM. Une ancienne note de version rapporte environ 70 secondes pour une page dense sur un appareil ARM Cortex-A78. Ces chiffres varient selon le téléphone et la partition; ils ne constituent pas une garantie pour NoteDécode.
+- Andromr est lui-même AGPL-3.0. Nous ne réutiliserons pas son interface ni son code applicatif dans NoteDécode sans une analyse de licence spécifique. Nous pouvons étudier son architecture comme référence.
+- Les poids HOMR sont désormais documentés sous CC BY-SA 4.0. La documentation des poids précise que les poids inchangés peuvent être distribués dans une application qui conserve sa propre licence, avec attribution, et que les poids dérivés partagés doivent rester sous CC BY-SA 4.0. Il faut néanmoins examiner les données d'entraînement : une discussion du mainteneur signale que PrIMuS a été redistribué sous CC BY-NC 4.0 et que l'effet de cette licence non commerciale sur les poids entraînés demeure une question juridique ouverte.
+- La permission additionnelle du code HOMR ne règle donc pas à elle seule le statut juridique des poids. Pour une application privée destinée éventuellement à une distribution commerciale, ce point est bloquant jusqu'à clarification écrite ou avis juridique.
+
+### Décision technique actualisée
+
+HOMR reste un **prototype de faisabilité**, pas encore le moteur choisi pour NoteDécode. La voie Android est techniquement crédible, mais demande de porter/adopter les composants d'inférence Java, LiteRT et ONNX Runtime, de gérer les modèles localement et de vérifier leur compatibilité avec l'architecture Android/Kotlin. Il faudra mesurer taille installée, mémoire, temps par page et stabilité sur un appareil réel.
+
+**Aucun modèle ni code HOMR/Andromr ne doit être intégré à une version distribuée de NoteDécode tant que les droits sur les poids et les données d'entraînement ne sont pas clarifiés.** La voie de repli est de tester un moteur sous licence permissive dont la chaîne complète d'inférence est réellement embarquable, ou de construire une chaîne OMR plus limitée avec des données dont les droits sont clairs.
+
+### Prochain protocole de preuve
+
+1. Épingler une version/commit précis d'Andromr et HOMR; ne pas suivre automatiquement la branche principale.
+2. Relever et archiver les licences de chaque dépendance, des modèles et des jeux de données.
+3. Construire un petit APK expérimental séparé, sans toucher à l'application principale, qui charge les modèles en local et traite une page en mode avion.
+4. Tester sur le téléphone cible et sur quatre exemples : PDF propre, photo inclinée, photo à contraste moyen, partition SATB multipage.
+5. Comparer la sortie MusicXML à une transcription de référence, en mesurant séparément hauteurs, altérations, durées, silences et association des portées.
+6. Ne décider de l'intégration définitive qu'après résultats techniques et validation des licences.
+
+### Sources ajoutées
+
+- Dépôt Andromr et architecture LiteRT/ONNX/Java : https://github.com/aicelen/Andromr
+- Versions et notes de performance Andromr : https://github.com/aicelen/Andromr/releases
+- Dépôt HOMR et dépendances actuelles : https://github.com/liebharc/homr
+- Licence des poids HOMR : https://github.com/liebharc/homr/blob/main/LICENSE_WEIGHTS.md
+- FAQ des licences HOMR : https://github.com/liebharc/homr/blob/main/LICENSE_FAQ.md
+- Discussion du mainteneur sur les données d'entraînement et les poids : https://github.com/liebharc/homr/issues/187
