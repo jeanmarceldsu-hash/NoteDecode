@@ -1,4 +1,4 @@
-name: Android debug build
+name: Android ARM64 debug build
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: notedecode-debug-apk
+          name: notedecode-arm64-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
