@@ -416,8 +416,8 @@ private fun NoteDecodeHome(listScores: () -> List<File>, importScore: suspend (U
         Spacer(Modifier.height(22.dp))
         Text("PROCHAINE ÉTAPE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
         Spacer(Modifier.height(5.dp))
-        Text("Lecture des notes et déchiffrage assisté", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text("La reconnaissance musicale et le piano ne sont pas encore intégrés dans cette version.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
+        Text("Lecture et mise au propre de la partition", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text("Objectif : transformer les notes reconnues en une feuille claire, puis permettre leur vérification et leur correction.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
         Spacer(Modifier.height(20.dp))
     }
 }
