@@ -21,6 +21,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        // This APK targets modern Android phones using 64-bit ARM.
+        // Excluding x86 and 32-bit ARM prevents bundling unused ONNX Runtime binaries.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     buildFeatures {
